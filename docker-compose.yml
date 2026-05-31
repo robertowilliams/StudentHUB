@@ -1,0 +1,37 @@
+services:
+
+  # ── Express + MongoDB API ──────────────────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      PORT: 3001
+    ports:
+      - "3001:3001"       # optional: expose for direct API access / debugging
+    volumes:
+      - ./server/temp:/app/temp   # persist uploaded resumes across restarts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── Vite build → Nginx frontend ───────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: https://yzkmyiuhpesezvozjfoq.supabase.co
+        VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl6a215aXVocGVzZXp2b3pqZm9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNzUyODIsImV4cCI6MjA5Mzc1MTI4Mn0.wAdD9prZfOMfTuuHeIUlcuO75180lFeoJPV02ocsJHQ
+        VITE_USE_SUPABASE: "true"
+    ports:
+      - "80:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped

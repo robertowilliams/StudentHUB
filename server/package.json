@@ -1,0 +1,18 @@
+{
+  "name": "studenthub-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongodb": "^6.7.0",
+    "multer": "^2.1.1",
+    "pdf-parse": "^1.1.1"
+  }
+}

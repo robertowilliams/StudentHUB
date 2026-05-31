@@ -1,0 +1,56 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  StudentHub — Portainer stack file
+#
+#  Pre-requisites: build and push both images from your dev machine first:
+#
+#    # Web (Nginx + Vite bundle — Supabase credentials are baked in at build time)
+#    docker build \
+#      --platform linux/amd64 \
+#      --build-arg VITE_SUPABASE_URL=https://yzkmyiuhpesezvozjfoq.supabase.co \
+#      --build-arg VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl6a215aXVocGVzZXp2b3pqZm9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNzUyODIsImV4cCI6MjA5Mzc1MTI4Mn0.wAdD9prZfOMfTuuHeIUlcuO75180lFeoJPV02ocsJHQ \
+#      --build-arg VITE_USE_SUPABASE=true \
+#      -t robbat1/vidirama:1.0.0 \
+#      .
+#    docker push robbat1/vidirama:1.0.0
+#
+#    # Server (Express API)
+#    docker build --platform linux/amd64 -t robbat1/vidirama-server:1.0.0 ./server
+#    docker push robbat1/vidirama-server:1.0.0
+#
+#  In Portainer: Stacks → Add stack → paste this file.
+#  Set MONGODB_URI in the "Environment variables" section of the stack
+#  (or replace the placeholder below with the real value).
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Express + MongoDB API ─────────────────────────────────────────────────
+  server:
+    image: robbat1/vidirama-server:1.0.0
+    environment:
+      PORT: 3001
+      MONGODB_URI: ${MONGODB_URI}          # set in Portainer stack env vars
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}      # optional — raises GitHub API rate limit
+    ports:
+      - "3001:3001"
+    volumes:
+      - vidirama_temp:/app/temp            # resumes + avatars persist across restarts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── Nginx + Vite bundle ───────────────────────────────────────────────────
+  web:
+    image: robbat1/vidirama:1.0.0
+    ports:
+      - "80:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  vidirama_temp:          # managed by Docker; survives container restarts and upgrades

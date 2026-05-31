@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+vite.config.js.timestamp-*
+
+# Uploaded user files — not part of source code
+server/temp/*.pdf
+server/temp/*.doc
+server/temp/*.docx
+server/temp/avatars/
